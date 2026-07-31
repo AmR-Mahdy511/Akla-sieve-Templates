@@ -1,13 +1,9 @@
+
 #include <bits/stdc++.h>
 using namespace std;
-#define int long long
 #define sz(x) (int)(x.size())
 #define all(v) v.begin(), v.end()
-#define F first
-#define S second
-#define fixed(n) fixed << setprecision(n)
-#define ull unsigned long long
-const long long INF = 1e18;
+
 
 struct Node
 {
