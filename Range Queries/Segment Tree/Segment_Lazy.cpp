@@ -4,7 +4,7 @@
  * Description: Efficiently handles range assignment (or addition) and range queries by delaying
  *              updates to subtrees until necessary using a lazy flag.
  * Complexities: Build: O(N) | Range Update: O(log N) | Range Query: O(log N) | Space: O(N)
- * Usage: segTree st(n); st.init(a); st.update(l, r + 1, val); st.get(l, r);
+ * Usage: segTree st(n); st.init(a); st.update(l, r + 1, val); st.get(l, r + 1);
  */
 struct Node
 {

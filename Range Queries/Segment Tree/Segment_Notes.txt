@@ -1,0 +1,308 @@
+Segment Tree & Lazy Propagation Cheat-Sheet
+
+A comprehensive guide for Node structures, Merge logics, and Query handling across standard and advanced Segment Tree problems in Competitive Programming.
+-------------------------------------------------------
+
+1. Standard Segment Tree Patterns (Point Updates)
+--------------------------------------------------
+1. Range Maximum Subarray Sum (Kadane's in Ranges) :
+Problem: Find the maximum contiguous subarray sum within range [l, r).
+Node Members:
+  int sum;  // Total sum of the segment
+  int pref; // Max prefix sum
+  int suff; // Max suffix sum
+  int ans;  // Max subarray sum
+
+Merge Logic:
+res.sum = lf.sum + ri.sum;
+res.pref = max(lf.pref, lf.sum + ri.pref);
+res.suff = max(ri.suff, ri.sum + lf.suff);
+res.ans = max({lf.ans, ri.ans, lf.suff + ri.pref});
+
+Query Response: 
+Returns getP(l, r).ans.
+
+===============================================================================================
+2. Minimum Element and Its Frequency
+Problem: Find the minimum value in range [l, r) and how many times it occurs.
+Node Members:
+int mn;    // Minimum value
+int count; // Frequency of minimum value
+
+Merge Logic:
+if (lf.mn < ri.mn)      { res.mn = lf.mn; res.count = lf.count; }
+else if (ri.mn < lf.mn) { res.mn = ri.mn; res.count = ri.count; }
+else                    { res.mn = lf.mn; res.count = lf.count + ri.count; }
+
+Query Response: 
+Returns full Node to extract .mn and .count.
+
+===============================================================================================
+3. Longest Consecutive Ones (Dynamic String / Binary Array)
+Problem: Find the length of the longest contiguous sequence of 1s in range [l, r).
+Node Members:
+int len;  // Segment length (rx - lx)
+int pref; // Longest prefix of 1s
+int suff; // Longest suffix of 1s
+int ans;  // Longest sequence of 1s within the segment
+
+Merge Logic:
+res.len = lf.len + ri.len;
+res.pref = (lf.pref == lf.len) ? lf.len + ri.pref : lf.pref;
+res.suff = (ri.suff == ri.len) ? ri.len + lf.suff : ri.suff;
+res.ans = max({lf.ans, ri.ans, lf.suff + ri.pref});
+
+===============================================================================================
+4. Dynamic String Hashing & Palindrome Queries
+Problem: Check if substring in range [l, r) is a palindrome, supporting point char updates.
+Node Members:
+int hash_fwd; // Polynomial hash from left to right
+int hash_bwd; // Polynomial hash from right to left
+int len;      // Length of the segment
+
+Merge Logic:
+res.len = lf.len + ri.len;
+res.hash_fwd = (lf.hash_fwd * p_pow[ri.len] + ri.hash_fwd) % MOD;
+res.hash_bwd = (ri.hash_bwd * p_pow[lf.len] + lf.hash_bwd) % MOD;
+
+Query Response: Substring is a palindrome if res.hash_fwd == res.hash_bwd.
+
+===============================================================================================
+5. First Element Greater/Equal to X in Range [l, r) (Walk on Tree)
+Problem: Find the first 0-based index in [l, r) where array[idx] >= X.
+
+struct Node
+{
+    int maxi; // Maximum element in the segment
+
+    Node()
+    {
+        maxi = -INF; // Neutral element for max
+    }
+
+    Node(int x)
+    {
+        maxi = x;
+    }
+
+    void change(int x)
+    {
+        maxi = x;
+    }
+};
+
+Node merge(Node &lf, Node &ri)
+{
+    Node res;
+    res.maxi = max(lf.maxi, ri.maxi);
+    return res;
+}
+
+// Internal recursive tree walk function | O(log N)
+int get_first_P(int l, int r, int x, int ni, int lx, int rx)
+{
+    // Out of range segment OR Max in this segment is less than target X (Prune)
+    if (lx >= r || rx <= l || segData[ni].maxi < x)
+    {
+        return -1;
+    }
+
+    if (rx - lx == 1)
+    {
+        return lx;
+    }
+
+    int mid = (lx + rx) / 2;
+
+    int left_idx = get_first_P(l, r, x, 2 * ni + 1, lx, mid);
+    if (left_idx != -1)
+    {
+        return left_idx;
+    }
+
+    // If not found in left, check the right child
+    return get_first_P(l, r, x, 2 * ni + 2, mid, rx);
+}
+
+int get_first(int l, int r, int x)
+{
+    return get_first_P(l, r, x, 0, 0, tree_size);
+}
+===============================================================================================
+6. Bracket Sequence Matching (Valid Parentheses Queries)
+Problem: Find the length of the longest valid bracket subsequence in range [l, r).
+
+struct Node
+{
+    int matched; // Count of correctly matched parentheses pairs
+    int open;    // Count of unmatched '('
+    int close;   // Count of unmatched ')'
+
+    Node()
+    {
+        matched = 0;
+        open = 0;
+        close = 0;
+    }
+
+    Node(char c)
+    {
+        matched = 0;
+        open = (c == '(' ? 1 : 0);
+        close = (c == ')' ? 1 : 0);
+    }
+
+    void change(char c)
+    {
+        matched = 0;
+        open = (c == '(' ? 1 : 0);
+        close = (c == ')' ? 1 : 0);
+    }
+};
+
+Node merge(Node &lf, Node &ri)
+{
+    Node res;
+    // New matches formed between unmatched '(' from left and unmatched ')' from right
+    int new_matches = min(lf.open, ri.close);
+
+    res.matched = lf.matched + ri.matched + new_matches;
+    res.open = lf.open + ri.open - new_matches;
+    res.close = lf.close + ri.close - new_matches;
+
+    return res;
+}
+
+// Query helper function | O(log N)
+Node getP(int l, int r, int ni, int lx, int rx)
+{
+    if (lx >= l && rx <= r)
+    {
+        return segData[ni];
+    }
+    if (lx >= r || rx <= l)
+    {
+        return Node();
+    }
+
+    int mid = (lx + rx) / 2;
+    Node left = getP(l, r, 2 * ni + 1, lx, mid);
+    Node right = getP(l, r, 2 * ni + 2, mid, rx);
+
+    return merge(left, right);
+}
+
+
+int get_valid_brackets_length(int l, int r)
+{
+    Node res = getP(l, r, 0, 0, tree_size);
+    return res.matched * 2; // Each matched pair consists of 2 characters '()'
+}
+-------------------------------------------------------
+
+
+2. Lazy Propagation Patterns (Range Updates)
+--------------------------------------------
+
+7. Range Bitwise Flip Query (0s and 1s Array)
+Problem: Flip bits (0 becomes 1, 1 becomes 0) in range [l, r). 
+
+Node Members:
+int ones_cnt; // Number of 1s in segment
+bool lazy;    // True if segment needs bit flip
+
+Update Logic (Node::update(lx, rx)):
+ones_cnt = (rx - lx) - ones_cnt; // New 1s count is old 0s count
+lazy ^= 1;                       // Toggle lazy state
+
+Merge Logic:
+res.ones_cnt = lf.ones_cnt + ri.ones_cnt;
+
+===============================================================================================
+10. Range Affine Transformation (a_i = A * a_i + B)
+Problem: Apply a_i = (A * a_i + B) % MOD to range [l, r), query range sum.
+Node Members:
+int sum;   // Segment sum
+int lazyA; // Multiplicative factor (default: 1)
+int lazyB; // Additive factor (default: 0)
+
+Update Logic (Node::update(A, B, lx, rx)):
+sum = (sum * A + B * (rx - lx)) % MOD;
+lazyA = (lazyA * A) % MOD;
+lazyB = (lazyB * A + B) % MOD;
+================================================================================================
+smallest number that doesn't appear from range l to r mex problem from [l, r)
+
+
+struct Node
+{
+    int min_last_pos;
+    Node()
+    {
+        min_last_pos = -1;
+    }
+
+    Node(int pos)
+    {
+        min_last_pos = pos;
+    }
+};
+
+Node merge(Node &lf, Node &ri)
+{
+    Node res;
+    res.min_last_pos = min(lf.min_last_pos, ri.min_last_pos);
+    return res;
+}
+
+C++
+// Tree Walk to find MEX in O(log N)
+int find_mex(int l, int ni, int lx, int rx)
+{
+
+    if (segData[ni].min_last_pos >= l) return -1;
+    if (rx - lx == 1) return lx;
+
+    int mid = (lx + rx) / 2;
+    
+    int left_res = find_mex(l, 2 * ni + 1, lx, mid);
+    if (left_res != -1) return left_res;
+
+    return find_mex(l, 2 * ni + 2, mid, rx);
+}
+================================================================================================
+Dynamic Multiset MEX
+we have a box that we add elements and remove it and answring queries about mex from [l, r)
+
+struct Node
+{
+    int count;
+
+    Node() { count = 0; }
+    Node(int c) { count = c; }
+};
+
+Node merge(Node &lf, Node &ri)
+{
+    Node res;
+    res.count = lf.count + ri.count;
+    return res;
+}
+
+int get_mex(int ni, int lx, int rx)
+{
+    if (rx - lx == 1) return lx;
+
+    int mid = (lx + rx) / 2;
+    int expected_count = mid - lx;
+
+    if (segData[2 * ni + 1].count < expected_count)
+    {
+        return get_mex(2 * ni + 1, lx, mid);
+    }
+    else
+    {
+        return get_mex(2 * ni + 2, mid, rx);
+    }
+}
+================================================================================================

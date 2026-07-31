@@ -1,5 +1,11 @@
 #include "../Template.h"
 
+/* Topic: Iterative Segment Tree (Non-Recursive Point Update + Range Query)
+ * Description: Bottom-up non-recursive segment tree for ultra-fast point updates and range queries 
+ *              over a 0-indexed array using inclusive-exclusive ranges [l, r). Extremely cache-friendly.
+ * Complexities: Build: O(N) | Update: O(log N) | Query: O(log N) | Space: O(N)
+ * Usage: IterativeSegTree st(n); st.init(a); st.update(idx, val); st.query(l, r + 1);
+ */
 struct Node
 {
     int sum;

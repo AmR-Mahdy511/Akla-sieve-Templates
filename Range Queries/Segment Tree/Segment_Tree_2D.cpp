@@ -4,6 +4,7 @@
  * Description: A segment tree of segment trees used for 2D grid point updates and 2D subgrid sum/min/max queries.
  * Complexities: Build/Update: O(log N * log M) | Query: O(log N * log M) | Space: O(N * M)
  * Usage: segTree2D st(rows, cols); st.update(r, c, val); st.query(r1, r2, c1, c2);
+ * zero based
  */
 struct Node
 {
