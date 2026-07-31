@@ -1,10 +1,11 @@
+#include "../Template.h"
 
-#include <bits/stdc++.h>
-using namespace std;
-#define sz(x) (int)(x.size())
-#define all(v) v.begin(), v.end()
-
-
+/* Topic: Merge Sort Tree (Segment Tree with Sorted Vectors)
+ * Description: Static segment tree where each node holds a sorted vector of elements.
+ *              Ideal for answering queries like "count elements <= x in range [l, r)".
+ * Complexities: Build: O(N log N) | Query: O(log^2 N) | Space: O(N log N)
+ * Usage: segTree st(n); st.init(a); st.get(l, r + 1, x); // Note: No easy point updates
+ */
 struct Node
 {
     vector<int> v;

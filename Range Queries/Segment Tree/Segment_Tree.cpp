@@ -1,14 +1,11 @@
-#include <bits/stdc++.h>
-using namespace std;
-#define int long long
-#define sz(x) (int)(x.size())
-#define all(v) v.begin(), v.end()
-#define F first
-#define S second
-#define fixed(n) fixed << setprecision(n)
-#define ull unsigned long long
-const long long INF = 1e18;
+#include "../Template.h"
 
+/* Topic: Basic Segment Tree (Point Update + Range Query)
+ * Description: Standard segment tree supporting point updates and range queries (Min, Max, Zeros, etc.)
+ *              over a fixed array using 0-based indexing and open-ended ranges [l, r).
+ * Complexities: Build: O(N) | Update: O(log N) | Query: O(log N) | Space: O(N)
+ * Usage: segTree st(n); st.init(a); st.set(idx, val); st.get_min(l, r + 1);
+ */
 struct Node
 {
     int mini;

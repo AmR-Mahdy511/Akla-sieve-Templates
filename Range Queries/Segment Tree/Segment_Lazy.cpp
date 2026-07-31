@@ -1,14 +1,11 @@
-#include <bits/stdc++.h>
-using namespace std;
-#define int long long
-#define sz(x) (int)(x.size())
-#define all(v) v.begin(), v.end()
-#define F first
-#define S second
-#define fixed(n) fixed << setprecision(n)
-#define ull unsigned long long
-const long long INF = 1e18;
+#include "../Template.h"
 
+/* Topic: Lazy Propagation Segment Tree (Range Updates)
+ * Description: Efficiently handles range assignment (or addition) and range queries by delaying
+ *              updates to subtrees until necessary using a lazy flag.
+ * Complexities: Build: O(N) | Range Update: O(log N) | Range Query: O(log N) | Space: O(N)
+ * Usage: segTree st(n); st.init(a); st.update(l, r + 1, val); st.get(l, r);
+ */
 struct Node
 {
     int sum;
