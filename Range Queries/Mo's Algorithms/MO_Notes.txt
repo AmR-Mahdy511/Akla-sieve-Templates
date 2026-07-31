@@ -1,0 +1,247 @@
+ Mo's Algorithm — Ideas & Implementation Guide
+
+This guide details the modifications needed for `add(idx)`, `remove(idx)`, global variables, and query processing for common Mo's Algorithm patterns.
+
+-----------------------------------------------------------------------
+ 1. Number of Distinct Elements in Range `[l, r]` (Standard)
+
+problem: Count how many unique values exist in range `[l, r]`.
+Global Variables:
+  int cnt[MAX_VAL]; // Frequency of each element in the current window
+  int distinct_cnt = 0; // Current answer
+
+Add / Remove Logic:
+void add(int idx) {
+    if (cnt[a[idx]] == 0) distinct_cnt++;
+    cnt[a[idx]]++;
+}
+
+void remove(int idx) {
+    cnt[a[idx]]--;
+    if (cnt[a[idx]] == 0) distinct_cnt--;
+}
+Query Response: ans[qu[i].q_idx] = distinct_cnt;
+
+=========================================================================================================
+2. Count Elements Appearing at least K Times
+problem: Count elements in range [l, r] whose frequency is at least k.
+
+Global Variables:
+int cnt[MAX_VAL];
+int geq_k_cnt = 0;
+int K; // The threshold
+
+Add / Remove Logic:
+void add(int idx) {
+    cnt[a[idx]]++;
+    if (cnt[a[idx]] == K) geq_k_cnt++;
+}
+
+void remove(int idx) {
+    if (cnt[a[idx]] == K) geq_k_cnt--;
+    cnt[a[idx]]--;
+}
+Query Response: ans[qu[i].q_idx] = geq_k_cnt;
+
+=========================================================================================================
+3. Most Frequent Element (Maximum Frequency / Mode in Range)
+problem: Find the highest frequency of any element in range [l, r].
+
+Global Variables:
+int cnt[MAX_VAL];       // cnt[val] = frequency of val
+int freq_cnt[N];        // freq_cnt[f] = how many distinct elements have frequency f
+int max_freq = 0;       // Current maximum frequency
+
+Add / Remove Logic:
+void add(int idx) {
+    int val = a[idx];
+    freq_cnt[cnt[val]]--;  // Remove old frequency count
+    cnt[val]++;
+    freq_cnt[cnt[val]]++;  // Add new frequency count
+    max_freq = max(max_freq, cnt[val]);
+}
+
+void remove(int idx) {
+    int val = a[idx];
+    freq_cnt[cnt[val]]--;
+    if (cnt[val] == max_freq && freq_cnt[cnt[val]] == 0) {
+        max_freq--; // Maximum frequency drops if no element has freq max_freq left
+    }
+    cnt[val]--;
+    freq_cnt[cnt[val]]++;
+}
+Query Response: ans[qu[i].q_idx] = max_freq;
+=========================================================================================================
+4. Count Pairs with Sum equal to K (a[i] + a[j] = K)
+Goal: Count pairs (i, j) in range [l, r] such that i < j and a[i] + a[j] = K.
+
+Global Variables:
+int cnt[MAX_VAL];
+long long pair_cnt = 0;
+int K; // Target pair sum
+
+Add / Remove Logic:
+void add(int idx) {
+    int target = K - a[idx];
+    if (target >= 0 && target < MAX_VAL) {
+        pair_cnt += cnt[target];
+    }
+    cnt[a[idx]]++;
+}
+
+void remove(int idx) {
+    cnt[a[idx]]--;
+    int target = K - a[idx];
+    if (target >= 0 && target < MAX_VAL) {
+        pair_cnt -= cnt[target];
+    }
+}
+Query Response: ans[qu[i].q_idx] = pair_cnt;
+=========================================================================================================
+5. Subarray XOR Sum equal to K (pref[r] ^ pref[l-1] = K)
+
+problem: Count subarrays within range [l, r] whose XOR sum equals K.
+Note: Converts array a to Prefix XOR Array: pref[i] = pref[i-1] ^ a[i].
+
+Global Variables:
+int cnt[MAX_XOR_VAL]; // Frequency of prefix XOR values
+long long xor_pairs = 0;
+int K; // Target XOR sum
+
+Add / Remove Logic:
+void add(int idx) {
+    xor_pairs += cnt[pref[idx] ^ K];
+    cnt[pref[idx]]++;
+}
+
+void remove(int idx) {
+    cnt[pref[idx]]--;
+    xor_pairs -= cnt[pref[idx] ^ K];
+}
+Query Note: Range [l, r] queries on a map to range [l-1, r] on pref.
+Initializes cnt[0] = 1 before starting.
+=========================================================================================================
+6. Powerful Array Problem Frequency Square Sum
+problem: Compute sum_{x} = cnt[x]^2 * x) for range [l, r].
+
+Global Variables:
+int cnt[MAX_VAL];
+long long current_power = 0;
+
+Add / Remove Logic:
+void add(int idx) {
+    long long val = a[idx];
+    // Subtract old contribution: cnt[x]^2 * x
+    current_power -= (1LL * cnt[val] * cnt[val] * val);
+    cnt[val]++;
+    // Add new contribution: (cnt[x]+1)^2 * x
+    current_power += (1LL * cnt[val] * cnt[val] * val);
+}
+
+void remove(int idx) {
+    long long val = a[idx];
+    current_power -= (1LL * cnt[val] * cnt[val] * val);
+    cnt[val]--;
+    current_power += (1LL * cnt[val] * cnt[val] * val);
+}
+Query Response: ans[qu[i].q_idx] = current_power;
+=========================================================================================================
+
+Mo's Algorithm on Trees — Quick Reference & Implementation Notes
+
+Mo's Algorithm on Trees extends standard Mo's Algorithm to answer offline queries on paths (u, v) in an unweighted or edge-weighted tree in O((N + Q) sqrt{N}) time complexity.
+
+---------------------------------------------
+
+## 1. Problem Identification (When to use Mo on Trees?)
+
+*Common Problem Examples:*
+* Count of distinct node/edge values on the path between u and v.
+* The most frequent value (Mode) on the path between u and v.
+* Count of values appearing at least K times on the path.
+
+### Step 1: Declare Adjacency List & Values Vector
+// For Node-Weighted Trees
+vector<vector<int>> adj(N + 1);
+vector<int> val(N + 1); // Node values
+
+// For Edge-Weighted Trees
+vector<vector<pair<int, int>>> adj_weighted(N + 1); // {v, weight}
+vector<int> val(N + 1); // Edge weights assigned to child nodes during DFS
+Step 2: Instantiate the MoTree ClassC++// 1. Values on NODES (Unweighted Edges)
+MoTree<int, int, false> mo(n, q, adj, val, root);
+
+// Values on EDGES (Weighted Edges)
+MoTree<int, pair<int, int>, true> mo(n, q, adj_weighted, val, root);
+Step 3: Execute Queries & Retrieve AnswersC++// 1. Reads Q queries from stdin, computes Euler Tour, LCA, Hilbert Order, and processes Mo's
+mo.getDate();
+
+// Retrieve answers vector
+vector<int> ans = mo.getAnswers();
+--------------------------------------------------------------
+4. How to Implement add(u) and remove(u)
+The only code you need to write inside the class during a contest is inside add(u) and remove(u). 
+Here are the most popular patterns:
+
+Pattern A: Count Distinct Values on Path
+Global Variables:
+int freq[MAX_VAL]; // Value frequency array
+int ans = 0;       // Track distinct elements count
+
+Implementation inside Class:
+inline void add(int u) {
+    int node_val = val[u];
+    if (freq[node_val] == 0) ans++; // New distinct value on path
+    freq[node_val]++;
+}
+
+inline void remove(int u) {
+    int node_val = val[u];
+    freq[node_val]--;
+    if (freq[node_val] == 0) ans--; // Value no longer exists on path
+}
+===============================================
+Pattern B: Most Frequent Value (Mode) on Path
+Global Variables:
+int freq[MAX_VAL];     // freq[v] = occurrences of value v
+int freq_cnt[N];       // freq_cnt[f] = how many distinct values have frequency f
+int max_freq = 0;      // Current highest frequency
+
+Implementation inside Class:
+inline void add(int u) {
+    int node_val = val[u];
+    freq_cnt[freq[node_val]]--;
+    freq[node_val]++;
+    freq_cnt[freq[node_val]]++;
+    max_freq = max(max_freq, freq[node_val]);
+}
+
+inline void remove(int u) {
+    int node_val = val[u];
+    freq_cnt[freq[node_val]]--;
+    if (freq[node_val] == max_freq && freq_cnt[freq[node_val]] == 0) {
+        max_freq--;
+    }
+    freq[node_val]--;
+    freq_cnt[freq[node_val]]++;
+}
+===============================================
+Pattern C: Count Values Appearing At Least K Times on Path
+Global Variables:
+int freq[MAX_VAL];
+int count_geq_k = 0;
+int K; // The threshold value
+
+Implementation inside Class:
+inline void add(int u) {
+    int node_val = val[u];
+    freq[node_val]++;
+    if (freq[node_val] == K) count_geq_k++;
+}
+
+inline void remove(int u) {
+    int node_val = val[u];
+    if (freq[node_val] == K) count_geq_k--;
+    freq[node_val]--;
+}
+================================================================================================================

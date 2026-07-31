@@ -2,22 +2,21 @@
 
 /* Topic: Complete Segment Tree Beats
  * Description: Advanced Segment Tree supporting Range Chmin, Chmax, Add, Assign,
- *   Modulo, Bitwise AND, OR, XOR, and Point Updates efficiently.
- * Usage: SGTBeats st(n, a); 
+ *              Modulo, Bitwise AND, OR, XOR, and Point Updates efficiently.
+ * Usage: SGTBeats st(n, a_vector); 
  *        st.update_min(l, r, x); st.update_mod(l, r, x);
  *        st.update_and(l, r, x); st.update_or(l, r, x); st.update_xor(l, r, x);
  */
 
-// 0-indexed, queries on half-open interval [l, r)
 struct SGTBeats {
-    const long long inf = 1e18; // Change data types to long long to prevent overflow
+    const long long inf = 1e18;
     int n, n0;
     vector<long long> max_v, smax_v, max_c;
     vector<long long> min_v, smin_v, min_c;
     vector<long long> sum, len, ladd, lval;
-    vector<long long> same_bits, diff_bits; // Required for Bitwise Operations (AND, OR, XOR)
+    vector<long long> same_bits, diff_bits;
 
-    SGTBeats(int n, int *a = nullptr) : n(n) {
+    SGTBeats(int n, const vector<long long> &a = {}) : n(n) {
         n0 = 1;
         while (n0 < n) n0 <<= 1;
         int sz = 4 * n0;
@@ -31,7 +30,7 @@ struct SGTBeats {
         for (int i = 0; i < n0 - 1; ++i) len[2 * i + 1] = len[2 * i + 2] = (len[i] >> 1);
 
         for (int i = 0; i < n; ++i) {
-            long long val = (a != nullptr ? a[i] : 0);
+            long long val = (i < (int)a.size() ? a[i] : 0);
             max_v[n0 - 1 + i] = min_v[n0 - 1 + i] = sum[n0 - 1 + i] = val;
             same_bits[n0 - 1 + i] = val;
             diff_bits[n0 - 1 + i] = 0;
@@ -87,11 +86,9 @@ struct SGTBeats {
         int l = 2 * k + 1, r = 2 * k + 2;
         sum[k] = sum[l] + sum[r];
 
-        // Maintain Bitwise Information
         same_bits[k] = same_bits[l] & same_bits[r] & ~(diff_bits[l] | diff_bits[r]);
         diff_bits[k] = diff_bits[l] | diff_bits[r] | (same_bits[l] ^ same_bits[r]);
 
-        // Maintain Max Values
         if (max_v[l] < max_v[r]) {
             max_v[k] = max_v[r];
             max_c[k] = max_c[r];
@@ -106,7 +103,6 @@ struct SGTBeats {
             smax_v[k] = max(smax_v[l], smax_v[r]);
         }
 
-        // Maintain Min Values
         if (min_v[l] < min_v[r]) {
             min_v[k] = min_v[l];
             min_c[k] = min_c[l];
@@ -138,8 +134,6 @@ struct SGTBeats {
         same_bits[k] = x; diff_bits[k] = 0;
         lval[k] = x; ladd[k] = 0;
     }
-
-    // --- RECURSIVE IMPLEMENTATIONS ---
 
     void _update_min(long long x, int a, int b, int k, int l, int r) {
         if (b <= l || r <= a || max_v[k] <= x) return;
@@ -181,8 +175,7 @@ struct SGTBeats {
     }
 
     void _update_and(long long x, int a, int b, int k, int l, int r) {
-        if (b <= l || r <= a || (same_bits[k] & ~x) == 0 && (diff_bits[k] & ~x) == 0) return;
-        // Tag Condition: If all bits that x turns off (0s) are uniform across node k
+        if (b <= l || r <= a || ((same_bits[k] & ~x) == 0 && (diff_bits[k] & ~x) == 0)) return;
         if (a <= l && r <= b && ((~x & diff_bits[k]) == 0)) {
             long long diff = same_bits[k] & ~x;
             addall(k, -diff);
@@ -196,8 +189,7 @@ struct SGTBeats {
     }
 
     void _update_or(long long x, int a, int b, int k, int l, int r) {
-        if (b <= l || r <= a || (x & ~same_bits[k]) == 0 && (x & diff_bits[k]) == 0) return;
-        // Tag Condition: If all bits that x turns on (1s) are uniform across node k
+        if (b <= l || r <= a || ((x & ~same_bits[k]) == 0 && (x & diff_bits[k]) == 0)) return;
         if (a <= l && r <= b && ((x & diff_bits[k]) == 0)) {
             long long diff = x & ~same_bits[k];
             addall(k, diff);
@@ -216,7 +208,6 @@ struct SGTBeats {
             updateall(k, max_v[k] ^ x);
             return;
         }
-        // Tag Condition: Active bits in x are uniform across range
         if (a <= l && r <= b && ((x & diff_bits[k]) == 0)) {
             long long same_on = same_bits[k] & x;
             long long same_off = ~same_bits[k] & x;
@@ -274,36 +265,31 @@ struct SGTBeats {
         return _query_sum(a, b, 2 * k + 1, l, mid) + _query_sum(a, b, 2 * k + 2, mid, r);
     }
 
-    // Range Bitwise AND Query: returns A[a] & A[a+1] & ... & A[b-1]
     long long _query_and(int a, int b, int k, int l, int r) {
-        if (b <= l || r <= a) return -1LL; // All bits 1 (bitwise identity for AND)
+        if (b <= l || r <= a) return -1LL;
         if (a <= l && r <= b) return same_bits[k];
         push(k);
         int mid = (l + r) / 2;
         return _query_and(a, b, 2 * k + 1, l, mid) & _query_and(a, b, 2 * k + 2, mid, r);
     }
 
-    // Range Bitwise OR Query: returns A[a] | A[a+1] | ... | A[b-1]
     long long _query_or(int a, int b, int k, int l, int r) {
-        if (b <= l || r <= a) return 0LL; // Bitwise identity for OR
+        if (b <= l || r <= a) return 0LL;
         if (a <= l && r <= b) return same_bits[k] | diff_bits[k];
         push(k);
         int mid = (l + r) / 2;
         return _query_or(a, b, 2 * k + 1, l, mid) | _query_or(a, b, 2 * k + 2, mid, r);
     }
 
-    // Range Bitwise XOR Query: returns A[a] ^ A[a+1] ^ ... ^ A[b-1]
-    // Note: XOR query works directly when range length l..r is tracked or via leaf recursion
     long long _query_xor(int a, int b, int k, int l, int r) {
-        if (b <= l || r <= a) return 0LL; // Bitwise identity for XOR
+        if (b <= l || r <= a) return 0LL;
         if (l + 1 == r) return max_v[k];
         push(k);
         int mid = (l + r) / 2;
         return _query_xor(a, b, 2 * k + 1, l, mid) ^ _query_xor(a, b, 2 * k + 2, mid, r);
     }
 
-    // --- PUBLIC INTERFACE ---
-
+    // Public Interfaces
     void update_min(int a, int b, long long x) { _update_min(x, a, b, 0, 0, n0); }
     void update_max(int a, int b, long long x) { _update_max(x, a, b, 0, 0, n0); }
     void update_mod(int a, int b, long long x) { _update_mod(x, a, b, 0, 0, n0); }
