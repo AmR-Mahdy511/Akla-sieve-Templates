@@ -1,8 +1,5 @@
 #include "../Template.h"
 /*
-===================================================================================================
-                                MO'S ALGORITHM ON TREES (BLACK BOX)
-===================================================================================================
 - Topic       : Mo's Algorithm on Trees using Euler Tour Flattening & Hilbert Curve Ordering.
 - Purpose     : Answers Q offline path queries (u to v) on a static tree in O((N + Q) * sqrt(N)).
 
@@ -19,8 +16,9 @@
     3. Fill `add(u)` and `remove(u)` methods inside the class for the specific problem logic.
     4. Call `mo.getDate();` to read queries and process automatically.
     5. Retrieve answers using `vector<T> ans = mo.getAnswers();`.
-===================================================================================================
 */
+
+
 char di[]={'R','L','U','D'};
 int  dx[]={ 0  , 0 ,-1 , 1 , -1 , 1  , -1 , 1 };
 int  dy[]={ 1 ,-1 , 0 , 0 , -1 , 1  ,  1 ,-1 };

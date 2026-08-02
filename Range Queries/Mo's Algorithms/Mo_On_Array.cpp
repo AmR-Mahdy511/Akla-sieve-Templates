@@ -1,4 +1,5 @@
 #include "../Template.h"
+
 /*
  * Topic       : Mo's Algorithm (Offline Range Queries via Block Decomposition)
  * Description : Processes Q static range queries on an array in O((N + Q) * sqrt(N))

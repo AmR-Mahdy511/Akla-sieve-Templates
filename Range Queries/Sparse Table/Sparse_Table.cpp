@@ -6,6 +6,7 @@
  * Complexities: Build: O(N log N) | Fast Query: O(1) | General Query: O(log N) | Space: O(N log N)
  * Usage: sparseTable st; st.build(a); st.fast_query(l, r); // Note: [l, r] is 0-indexed inclusive
  */
+
 class sparseTable
 {
 private:
