@@ -2,10 +2,8 @@
 using namespace std;
 
 /*
- * ============================================================================
  * Template: Coordinate Compression (General Workflow Guide)
- * ============================================================================
- * 
+ *   
  *  WHEN TO USE COORDINATE COMPRESSION:
  * - When array values or query points are large (> 1e6) or negative, but only 
  *   their relative order/ranks matter.
@@ -33,7 +31,6 @@ using namespace std;
  * 4- Data Structure Operations:
  *    - Use `c_idx` whenever accessing array indices, Fenwick Tree, or SegTree nodes.
  *    - Use `orig_val` whenever evaluating mathematical conditions or printing results.
- * ============================================================================
  */
 
 struct CoordinateCompression
