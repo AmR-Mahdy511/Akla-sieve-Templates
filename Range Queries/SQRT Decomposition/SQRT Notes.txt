@@ -1,0 +1,164 @@
+Sqrt Decomposition & Segment Tree Cheat-Sheet
+==============================================
+
+
+PART 1: SQRT OPTIMIZATION PATTERNS
+===================================
+
+1. Core Technique: Sqrt Thresholding (Small vs. Large Trick)
+--------------------------------------------------------------
+Core Concept: Divide queries or updates into two groups based on a threshold
+parameter B ≈ sqrt(N):
+
+- Large Steps / Heavy Operations (D >= sqrt(N)):
+  Execute directly. The step size is large, so the number of operations is
+  bounded by N/sqrt(N) = O(sqrt(N)).
+
+- Small Steps / Light Operations (D < sqrt(N)):
+  Pre-calculate or store state changes in a lookup table of size
+  O(sqrt(N) x sqrt(N)) in O(1) time, postponing evaluation to query time.
+
+
+2. Common Patterns & Problem Archetypes
+------------------------------------------
+
+Pattern 1: Range Modulo/Arithmetic Progression Updates
+--------------------------------------------------------
+Problem: Apply updates of the form "Update every element at indices
+i ≡ s (mod d)" with a value x, and query point values A[idx].
+
+/* Topic: Sqrt Modulo Updates / Arithmetic Progressions
+ * Description: Handles point queries and step-based updates (indices s, s+d, s+2d, ...).
+ *              Balances direct array modification for large d with lazy modulo arrays for small d.
+ * Complexities: Update: O(N/d) if d >= sqrt(N) else O(1) -> Overall O(sqrt N)
+ *               Query: O(sqrt N)
+ *               Space: O(N + sqrt N * sqrt N)
+ */
+
+struct SqrtModuloUpdate {
+    int n, sq;
+    vector<int> a;
+    vector<vector<int>> lazy; // lazy[d][rem] stores accumulated values for small d
+
+    SqrtModuloUpdate(int n_val) {
+        n = n_val;
+        sq = sqrt(n) + 1;
+        a.assign(n + 1, 0);
+        lazy.assign(sq + 2, vector<int>(sq + 2, 0));
+    }
+
+    // Type 1: Update every index i where i % d == s % d
+    void update(int s, int d, int x) {
+        int rem = s % d;
+        if (d >= sq) {
+            // Large step: Directly iterate and update in O(N/d) <= O(sqrt N)
+            int start = (rem == 0) ? d : rem;
+            for (int i = start; i <= n; i += d) {
+                a[i] ^= x; // or += x
+            }
+        } else {
+            // Small step: Lazy update in precalculated table in O(1)
+            lazy[d][rem] ^= x; // or += x
+        }
+    }
+
+    // Type 2: Point query for element at index 'idx'
+    int query(int idx) {
+        int res = a[idx];
+        // Accumulate updates from all small d values
+        for (int d = 1; d < sq; d++) {
+            res ^= lazy[d][idx % d]; // or += lazy[d][idx % d]
+        }
+        return res;
+    }
+};
+
+
+Pattern 2: Graph Degree Thresholding (Heavy vs. Light Vertices)
+-------------------------------------------------------------------
+Problem: Given a dynamic graph, answer queries about neighbors of vertex u.
+(e.g., Count active neighbors or sum neighbor values).
+
+- Light Vertices (deg(v) < sqrt(M)):
+  Iterate through all neighbors directly in O(sqrt(M)).
+
+- Heavy Vertices (deg(v) >= sqrt(M)):
+  Maintain an explicit pre-aggregated answer array. Update this answer array
+  whenever a neighbor changes state. (There are at most O(sqrt(M)) heavy vertices).
+
+Update State of V:
+- If V is Light: Do nothing extra (or update heavy neighbors' arrays in O(sqrt M)).
+- If V is Heavy: Maintain precomputed values.
+
+Query Vertex V:
+- If V is Light: Iterate through adjacency list in O(deg(V)) <= O(sqrt M).
+- If V is Heavy: Return precalculated answer in O(1).
+
+
+Pattern 3: String/Pattern Matching (Short vs. Long Strings)
+-----------------------------------------------------------------
+Problem: Given a set of dictionary words with total length L, answer query
+strings S: "Count how many dictionary words are substrings of S".
+
+- Short Words (len < sqrt(L)):
+  Use a Trie or Hash Map. Generate all substrings of S up to length sqrt(L)
+  and check.
+
+- Long Words (len >= sqrt(L)):
+  There can be at most sqrt(L) such words. Run Aho-Corasick or String
+  Hashing directly for each long word in O(|S|).
+
+
+Pattern 4: Batch Processing / Periodic Rebuilding
+------------------------------------------------------
+Problem: Range updates and Range queries on a complex data structure where
+updates are cheap to push to a buffer, but queries are expensive.
+
+- Buffer Updates: Collect updates in a dynamic list of size <= sqrt(Q).
+- Query: Answer using the base data structure + linearly scan the current
+  buffer of size <= sqrt(Q).
+- Rebuild: When buffer size hits sqrt(Q), rebuild the main data structure
+  in O(N) and clear the buffer.
+
+Amortized Time: O(sqrt(Q)) per query, O(Q/sqrt(Q) * N) = O(Q * sqrt(N)) total
+rebuild time.
+
+
+3. General Design Checklist for Sqrt Trick Problems
+--------------------------------------------------------
+When approaching a problem, ask these questions to see if Sqrt Thresholding
+applies:
+
+- Is there a step parameter D or size parameter K?
+  If large steps mean few iterations, and small steps mean few possible
+  states/modulo values, use Sqrt Thresholding.
+
+- How to pick B (Block Size)?
+  Usually B = sqrt(N).
+  If the time complexities of the two cases are unbalanced
+  (e.g., O(N/B) vs O(B log N)), set N/B = B log N => B = sqrt(N / log N)
+  to balance execution time.
+
+- Array Indexing & Edge Cases:
+  Watch out for s % d == 0 logic (Ensure correct 1-based or 0-based conversion).
+  Ensure lazy table allocation covers sqrt(N) + 2 to prevent Out-Of-Bounds access.
+
+=====================================================================================================
+## Problem Classification Guide
+
+### When to use `LazySqrt`?
+- **Keywords:** Range Update, Range Query, Simple Aggregations (Sum, Min, Max, Bit Flips).
+- **Why use it over Lazy Segment Tree?**
+  1. Extremely easy to code and debug under contest time pressure.
+  2. Very low memory overhead.
+  3. Easy to adapt to custom conditions without complex tree-propagate logic.
+
+---
+
+### When to use `BatchRebuilder`?
+- **Keywords:** Cheap Queries, Expensive Updates, Buffer Updates, Periodic Rebuild.
+- **Why use it?**
+  1. When updates are too complex to apply directly to an existing data structure in O(log N).
+  2. Allows using fast static structures (e.g., Prefix Sums, Static Graphs) alongside dynamic updates.
+  3. Keeps time complexity balanced at O(sqrt Q) amortized per query.
+=====================================================================================================

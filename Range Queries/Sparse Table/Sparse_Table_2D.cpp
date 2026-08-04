@@ -1,4 +1,4 @@
-#include "Template.h"
+#include "../Template.h"
 
 /* Topic: 2D Sparse Table
  * Description: Extends the Sparse Table to two dimensions for rapid queries over a grid. Used
