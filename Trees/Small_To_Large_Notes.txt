@@ -1,0 +1,134 @@
+Small-to-Large Merging (DSU on Tree with std::set / std::map) Cheat-Sheet
+================================================================================
+A guide for Subtree Query Patterns using Small-to-Large Merging (Sack with sets).
+Maintains sets per node and merges smaller sets into larger ones in O(N log^2 N) time.
+--------------------------------------------------------------------------------
+
+1. Core Mechanics & Pointer Swapping
+--------------------------------------------------------------------------------
+Key Idea: Each node `u` initializes its own data structure (`std::set` or `std::map`).
+When returning from DFS child `v`:
+  1. Compare sizes: `if (sz(st[v]) > sz(st[u])) swap(st[v], st[u]);`
+     --> std::swap on C++ STL containers is O(1) (swaps internal pointers).
+  2. Iterate through the smaller structure `st[v]` and insert elements into `st[u]`.
+  3. Clear `st[v].clear()` to free memory immediately.
+
+================================================================================
+
+2. Small-to-Large Problem Patterns
+--------------------------------------------------------------------------------
+
+1. Subtree Distinct Values / Colors Count (CSES - Distinct Colors)
+Problem: Count the number of distinct values/colors in the subtree of each node `u`.
+
+Container Type:
+  set<int> st[MAX_N]; // Stores unique colors in subtree u
+
+Merge & Node Logic (inside dfs(u, p)):
+  st[u].insert(a[u]);
+  for (int v : adj[u]) {
+      if (v == p) continue;
+      dfs(v, u);
+      if (sz(st[v]) > sz(st[u])) swap(st[v], st[u]);
+      for (int val : st[v]) {
+          st[u].insert(val);
+      }
+      st[v].clear();
+  }
+  res[u] = sz(st[u]);
+
+================================================================================
+
+2. Subtree Mode / Most Frequent Element (Using std::map)
+Problem: Find the element with maximum frequency in subtree `u` (and its frequency).
+
+Container & State Type:
+  map<int, int> freq[MAX_N];  // Value -> Frequency mapping
+  int max_freq[MAX_N];       // Max frequency in subtree u
+  int mode_val[MAX_N];       // Element achieving max frequency
+
+Merge & Node Logic (inside dfs(u, p)):
+  freq[u][a[u]] = 1;
+  max_freq[u] = 1;
+  mode_val[u] = a[u];
+
+  for (int v : adj[u]) {
+      if (v == p) continue;
+      dfs(v, u);
+      
+      // Swap map pointers O(1)
+      if (sz(freq[v]) > sz(freq[u])) {
+          swap(freq[v], freq[u]);
+          max_freq[u] = max_freq[v];
+          mode_val[u] = mode_val[v];
+      }
+
+      // Merge smaller map into larger map
+      for (auto [val, count] : freq[v]) {
+          freq[u][val] += count;
+          if (freq[u][val] > max_freq[u]) {
+              max_freq[u] = freq[u][val];
+              mode_val[u] = val;
+          }
+      }
+      freq[v].clear();
+  }
+
+================================================================================
+
+3. Minimum Absolute Difference Between Any Two Subtree Values
+Problem: Find min |val[i] - val[j]| for any pair of nodes `i, j` in subtree `u`.
+
+Container & State Type:
+  set<int> st[MAX_N];
+  int min_diff[MAX_N]; // Stores minimum difference for subtree u
+
+Merge & Node Logic (inside dfs(u, p)):
+  st[u].insert(a[u]);
+  min_diff[u] = INF;
+
+  for (int v : adj[u]) {
+      if (v == p) continue;
+      dfs(v, u);
+      min_diff[u] = min(min_diff[u], min_diff[v]);
+
+      if (sz(st[v]) > sz(st[u])) swap(st[v], st[u]);
+
+      for (int val : st[v]) {
+          // Find adjacent elements in set before insertion to update min difference
+          auto it = st[u].lower_bound(val);
+          if (it != st[u].end())   min_diff[u] = min(min_diff[u], abs(*it - val));
+          if (it != st[u].begin()) min_diff[u] = min(min_diff[u], abs(*prev(it) - val));
+
+          st[u].insert(val);
+      }
+      st[v].clear();
+  }
+
+================================================================================
+
+4. Count Pairs in Subtree satisfying Condition (val[i] + val[j] <= K)
+Problem: Count pairs `(u, v)` in subtree `w` such that `a[u] + a[v] <= K`.
+
+Container Type:
+  ordered_set<int> st[MAX_N]; // Policy-based data structure (PBDS) for order_of_key queries
+
+Merge & Node Logic:
+  st[u].insert(a[u]);
+  int pair_count = 0;
+
+  for (int v : adj[u]) {
+      if (v == p) continue;
+      dfs(v, u);
+
+      if (sz(st[v]) > sz(st[u])) swap(st[v], st[u]);
+
+      for (int val : st[v]) {
+          // Query how many elements in st[u] are <= K - val
+          pair_count += st[u].order_of_key(K - val + 1);
+      }
+      for (int val : st[v]) {
+          st[u].insert(val);
+      }
+      st[v].clear();
+  }

@@ -1,0 +1,153 @@
+DSU on Tree (Sack / Heavy-Light Sack) Cheat-Sheet
+================================================================================
+A comprehensive guide for State Maintenance, Add/Remove Operations, and Subtree 
+Query Patterns using DSU on Tree in O(N log N) time complexity.
+--------------------------------------------------------------------------------
+
+1. Global State Structure & Core Mechanics
+--------------------------------------------------------------------------------
+Key Idea: Process light children and clear their state (`keep = false`), then process 
+the heavy child and KEEP its state (`keep = true`). Finally, merge light children 
+into the heavy child's state to answer the current node's subtree query.
+
+Core Skeleton Operations:
+  - add(u)    : Adds node `u` (its color/value/depth) to global frequency/state arrays.
+  - remove(u) : Subtracts node `u` from global frequency/state arrays.
+  - collect(u, p, delta) : Traverses light subtree to call `add` (+1) or `remove` (-1).
+
+================================================================================
+
+2. DSU on Tree Problem Patterns
+--------------------------------------------------------------------------------
+
+1. Subtree Distinct Colors / Values Count
+Problem: Count the number of distinct colors/values in the subtree of each node `u`.
+
+Global State:
+  int freq[MAX_COLOR]; // Frequency of each color currently in state
+  int distinct_cnt = 0; // Number of unique colors with freq > 0
+
+Add Logic (add(u)):
+  if (freq[c[u]] == 0) distinct_cnt++;
+  freq[c[u]]++;
+
+Remove Logic (remove(u)):
+  freq[c[u]]--;
+  if (freq[c[u]] == 0) distinct_cnt--;
+
+Query Response:
+  ans[u] = distinct_cnt; // Stored before clearing light subtree state
+
+================================================================================
+
+2. Most Frequent Color Sum / Dominant Colors (CF 600E - Lomsat gelral)
+Problem: Find the sum of all colors that appear with the maximum frequency in subtree `u`.
+
+Global State:
+  int freq[MAX_COLOR];       // Frequency of each color
+  long long freq_sum[MAX_N]; // Sum of colors having a specific frequency
+  int maxi_freq = 0;         // Current maximum frequency
+
+Add Logic (add(u)):
+  int val = c[u];
+  freq_sum[freq[val]] -= val;
+  freq[val]++;
+  freq_sum[freq[val]] += val;
+  maxi_freq = max(maxi_freq, freq[val]);
+
+Remove Logic (remove(u)):
+  int val = c[u];
+  freq_sum[freq[val]] -= val;
+  freq[val]--;
+  freq_sum[freq[val]] += val;
+  // Note: maxi_freq is reset to 0 in run_dfs when keep == false
+
+Query Response:
+  ans[u] = freq_sum[maxi_freq];
+
+================================================================================
+
+3. Subtree Depth-Based Range Queries (Nodes at Depth D with Condition)
+Problem: Count nodes in subtree `u` at depth `d` that satisfy a property (e.g., color == X).
+
+Global State:
+  int depth[MAX_N];              // Node depth computed during pre_calc
+  int depth_freq[MAX_DEPTH];     // Count of nodes at each depth in active subtree
+
+Add Logic (add(u)):
+  depth_freq[depth[u]]++;
+
+Remove Logic (remove(u)):
+  depth_freq[depth[u]]--;
+
+Query Response (For offline queries on node u with target depth target_d):
+  ans[query_id] = depth_freq[target_d];
+
+================================================================================
+
+4. Count Nodes with Frequency >= K in Subtree
+Problem: Find how many distinct values/colors appear at least `K` times in subtree `u`.
+
+Global State:
+  int freq[MAX_COLOR];           // Frequency of each color
+  int count_at_least[MAX_N];    // How many colors have frequency >= F
+
+Add Logic (add(u)):
+  freq[c[u]]++;
+  count_at_least[freq[c[u]]]++;
+
+Remove Logic (remove(u)):
+  count_at_least[freq[c[u]]]--;
+  freq[c[u]]--;
+
+Query Response (For query demanding freq >= K):
+  ans[u] = count_at_least[K];
+
+================================================================================
+
+5. Subtree Path-XOR / Value Inversions (Combining DSU on Tree with Fenwick Tree)
+Problem: Count pairs `(u, v)` in subtree `w` such that `val[u] ^ val[v] < X` or `val[u] > val[v]`.
+
+Global State:
+  FenwickTree bit; // Binary Indexed Tree over value ranges
+
+Query & Merge Logic (Inside run_dfs before adding light children):
+  // 1. First, query pairs between light children and heavy child state:
+  for (int v : adj[u]) {
+      if (v == p || v == big[u]) continue;
+      // For each node in light subtree, query BIT against active heavy subtree state
+      count_pairs_recursive(v, u); 
+      // Then insert light child nodes into BIT
+      collect(v, u, +1);
+  }
+  // 2. Add root node `u` to BIT
+  add(u);
+
+Add Logic (add(u)):
+  bit.add(val[u], +1);
+
+Remove Logic (remove(u)):
+  bit.add(val[u], -1);
+
+================================================================================
+
+6. Subtree Palindromic Path Permutations (Tree & Strings / Bitmasks)
+Problem: Count paths in subtree `u` whose character frequencies can form a palindrome.
+(Path has at most 1 odd-frequency character -> XOR mask has at most 1 set bit).
+
+Global State:
+  int mask[MAX_N];           // Prefix XOR mask of characters from root to node u
+  int mask_freq[1 << 26];    // Frequency of each path mask in active state
+
+Query Logic (Before inserting node u into state):
+  // Palindromic condition: target_mask ^ active_mask == 0 OR (1 << bit)
+  int valid_paths = mask_freq[mask[u]]; // Exact match (even frequencies)
+  for (int b = 0; b < 26; b++) {
+      valid_paths += mask_freq[mask[u] ^ (1 << b)]; // 1 odd character
+  }
+
+Add Logic (add(u)):
+  mask_freq[mask[u]]++;
+
+Remove Logic (remove(u)):
+  mask_freq[mask[u]]--;
