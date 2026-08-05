@@ -108,3 +108,83 @@ struct SqrtDecomposition {
         return query_less_equal(l, r, v_max) - query_less_equal(l, r, v_min - 1);
     }
 };
+
+/* Topic: Sqrt Range Updates & Sum Queries (Lazy Sqrt)
+ * Description: Range Addition & Range Sum Queries using Sqrt Decomposition.
+ * Complexities: Time: O(sqrt N) per op | Space: O(N)
+ */
+
+struct SqrtRangeLazy {
+    int n, sq;
+    vector<long long> a, block_sum, lazy;
+
+    SqrtRangeLazy(int n_val) {
+        n = n_val;
+        sq = sqrt(n) + 1;
+        a.assign(n, 0);
+        block_sum.assign(sq, 0);
+        lazy.assign(sq, 0);
+    }
+
+    void range_update(int l, int r, long long val) {
+        int c_l = l / sq, c_r = r / sq;
+        if (c_l == c_r) {
+            for (int i = l; i <= r; i++) { a[i] += val; block_sum[c_l] += val; }
+        } else {
+            for (int i = l, end = (c_l + 1) * sq; i < end; i++) { a[i] += val; block_sum[c_l] += val; }
+            for (int i = c_l + 1; i < c_r; i++) { lazy[i] += val; }
+            for (int i = c_r * sq; i <= r; i++) { a[i] += val; block_sum[c_r] += val; }
+        }
+    }
+
+    long long range_query(int l, int r) {
+        long long sum = 0;
+        int c_l = l / sq, c_r = r / sq;
+        if (c_l == c_r) {
+            for (int i = l; i <= r; i++) sum += a[i] + lazy[c_l];
+        } else {
+            for (int i = l, end = (c_l + 1) * sq; i < end; i++) sum += a[i] + lazy[c_l];
+            for (int i = c_l + 1; i < c_r; i++) sum += block_sum[i] + lazy[i] * sq;
+            for (int i = c_r * sq; i <= r; i++) sum += a[i] + lazy[c_r];
+        }
+        return sum;
+    }
+};
+
+/* Topic: Sqrt Batch Processing / Rebuilding
+ * Description: Buffers updates and periodically rebuilds the global state every sqrt(Q) queries.
+ * Complexities: Amortized Query: O(sqrt Q) | Rebuild: O(N) every sqrt(Q) steps
+ */
+
+struct BatchRebuilder {
+    int sq;
+    vector<pair<int, int>> updates; // Stores pending (idx, val) updates
+
+    BatchRebuilder(int q) {
+        sq = sqrt(q) + 1;
+    }
+
+    void add_update(int idx, int val) {
+        updates.push_back({idx, val});
+        if (updates.size() >= sq) {
+            rebuild();
+        }
+    }
+
+    void rebuild() {
+        // Apply all buffered updates to the main data structure in O(N)
+        updates.clear();
+    }
+
+    int query(int l, int r) {
+        int ans = 0; // Get answer from main data structure
+        // Manually adjust using buffered updates in O(sqrt Q)
+        for (auto& [idx, val] : updates) {
+            if (idx >= l && idx <= r) {
+                // Adjust answer based on pending update
+            }
+        }
+        return ans;
+    }
+};
+
