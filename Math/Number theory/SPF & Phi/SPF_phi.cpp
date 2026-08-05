@@ -99,8 +99,4 @@ void calc_spf()
     // vector<int>().swap(spf); optimize for better memory ( free memory if SPF is no longer needed )
 }
 
-/*
-Time  : O(log exponent)
-Space : O(1)
-Use   : Computes (base^exponent) % mod using Binary Exponentiation
-*/
+
