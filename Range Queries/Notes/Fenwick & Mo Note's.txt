@@ -1,0 +1,211 @@
+================================================================================
+RANGE QUERY TEMPLATE ADDITIONS
+1. Range-Range Fenwick Tree (Dual BIT)
+2. Mo's Algorithm with Updates (3D Mo)
+================================================================================
+
+/*
+================================================================================
+1. DUAL FENWICK TREE (RANGE UPDATE & RANGE QUERY)
+================================================================================
+* Topic        : Range Range Fenwick Tree / Dual BIT
+* Description  : Supports BOTH Full Range Updates [L, R] and Full Range Sum Queries [L, R]
+                 in O(log N) time without requiring a Segment Tree with Lazy Propagation.
+* Complexities : Build: O(N) | Range Update: O(Log N) | Range Query: O(Log N) | Space: O(N)
+* Math Logic   : Uses algebraic identity for prefix sums:
+                 PrefixSum(i) = BIT1.query(i) * i - BIT2.query(i)
+* Usage        : RangeRangeFenwickTree ft(n);
+                 ft.range_add(L, R, val);    // Add 'val' to all elements in range [L, R]
+                 ft.range_query(L, R);      // Query sum of elements in range [L, R]
+*/
+
+#include <iostream>
+#include <vector>
+
+using namespace std;
+
+class FenwickTreeCore {
+private:
+    vector<long long> bit;
+    int n;
+
+public:
+    FenwickTreeCore(int n = 0) : n(n) {
+        bit.assign(n + 5, 0);
+    }
+
+    void add(int idx, long long x) {
+        for (; idx < n; idx = idx | (idx + 1)) {
+            bit[idx] += x;
+        }
+    }
+
+    long long sum_query(int r) {
+        long long ret = 0;
+        for (; r >= 0; r = (r & (r + 1)) - 1) {
+            ret += bit[r];
+        }
+        return ret;
+    }
+};
+
+class RangeRangeFenwickTree {
+private:
+    FenwickTreeCore bit1, bit2;
+    int n;
+
+    // Helper: Prefix sum from 0 to idx using algebraic equation
+    long long prefix_sum(int idx) {
+        if (idx < 0) return 0;
+        return bit1.sum_query(idx) * idx - bit2.sum_query(idx);
+    }
+
+public:
+    RangeRangeFenwickTree(int n) : n(n), bit1(n), bit2(n) {}
+
+    // Goal: Add 'val' to all elements in range [l, r] (0-indexed inclusive)
+    void range_add(int l, int r, long long val) {
+        bit1.add(l, val);
+        bit1.add(r + 1, -val);
+        bit2.add(l, val * (l - 1));
+        bit2.add(r + 1, -val * r);
+    }
+
+    // Goal: Query sum of elements in range [l, r] (0-indexed inclusive)
+    long long range_query(int l, int r) {
+        if (l > r) return 0;
+        return prefix_sum(r) - prefix_sum(l - 1);
+    }
+};
+
+
+/*
+================================================================================
+2. MO'S ALGORITHM WITH UPDATES (3D MO)
+================================================================================
+* Topic        : 3D Mo's Algorithm (Offline Range Queries with Point Updates)
+* Description  : Extends standard Mo's algorithm to support dynamic point updates on static arrays.
+                 Sorts queries in 3D space (L_block, R_block, Time_index) using block size S ~ N^(2/3).
+* Complexities : Time: O(N^(5/3)) or O(N^(2/3) * Q) | Space: O(N + Q + U)
+* Usage        : 1. MoWithUpdates mo(arr);
+                 2. Loop through input:
+                    - If range query [L, R]: mo.add_query(L, R);
+                    - If point update (pos, val): mo.add_update(pos, val);
+                 3. vector<int> ans = mo.process();
+*/
+
+#include <cmath>
+#include <algorithm>
+
+struct MoWithUpdates {
+    struct Query {
+        int l, r, t, id, blk_l, blk_r;
+        Query() {}
+        Query(int l, int r, int t, int id, int sq)
+            : l(l), r(r), t(t), id(id), blk_l(l / sq), blk_r(r / sq) {}
+
+        bool operator<(const Query &other) const {
+            if (blk_l != other.blk_l) return blk_l < other.blk_l;
+            if (blk_r != other.blk_r) return blk_r < other.blk_r;
+            return t < other.t;
+        }
+    };
+
+    struct Update {
+        int pos, old_val, new_val;
+    };
+
+    int n, sq, res;
+    vector<int> a, cur_a;
+    vector<Query> queries;
+    vector<Update> updates;
+    vector<int> freq;
+
+    MoWithUpdates(const vector<int> &arr, int max_val = 1e6 + 5) {
+        a = arr;
+        cur_a = arr;
+        n = a.size();
+        // Optimal block size for Mo with updates is N^(2/3)
+        sq = max(1, (int)pow(n, 2.0 / 3.0));
+        res = 0;
+        freq.assign(max_val, 0);
+    }
+
+    void add(int idx) {
+        if (!freq[cur_a[idx]]) res++;
+        freq[cur_a[idx]]++;
+    }
+
+    void remove(int idx) {
+        freq[cur_a[idx]]--;
+        if (!freq[cur_a[idx]]) res--;
+    }
+
+    void apply_update(int u_idx, int l, int r) {
+        int pos = updates[u_idx].pos;
+        int val = updates[u_idx].new_val;
+        
+        // If the position being updated is within current Mo range [l, r], update frequency count
+        if (pos >= l && pos <= r) {
+            remove(pos);
+            cur_a[pos] = val;
+            add(pos);
+        } else {
+            cur_a[pos] = val;
+        }
+    }
+
+    void rollback_update(int u_idx, int l, int r) {
+        int pos = updates[u_idx].pos;
+        int val = updates[u_idx].old_val;
+
+        if (pos >= l && pos <= r) {
+            remove(pos);
+            cur_a[pos] = val;
+            add(pos);
+        } else {
+            cur_a[pos] = val;
+        }
+    }
+
+    void add_query(int l, int r) {
+        int q_id = queries.size();
+        int t_id = updates.size(); // Current time index (number of updates prior to query)
+        queries.push_back(Query(l, r, t_id, q_id, sq));
+    }
+
+    void add_update(int pos, int new_val) {
+        int old_val = a[pos];
+        a[pos] = new_val; // Keep track of latest state for subsequent updates
+        updates.push_back({pos, old_val, new_val});
+    }
+
+    vector<int> process() {
+        sort(queries.begin(), queries.end());
+        vector<int> ans(queries.size());
+
+        int cur_l = 0, cur_r = -1, cur_t = 0;
+
+        for (const auto &q : queries) {
+            // Expand / Shrink spatial range [cur_l, cur_r]
+            while (cur_l > q.l) add(--cur_l);
+            while (cur_r < q.r) add(++cur_r);
+            while (cur_l < q.l) remove(cur_l++);
+            while (cur_r > q.r) remove(cur_r--);
+
+            // Advance / Rollback temporal updates [cur_t]
+            while (cur_t < q.t) {
+                apply_update(cur_t, cur_l, cur_r);
+                cur_t++;
+            }
+            while (cur_t > q.t) {
+                cur_t--;
+                rollback_update(cur_t, cur_l, cur_r);
+            }
+
+            ans[q.id] = res;
+        }
+
+        return ans;
+    }
+};
