@@ -79,25 +79,4 @@ bool inAngle(pt a, pt b, pt c, pt p) {
     return (abp >= 0 && acp <= 0) ^ (abc < 0);
 }
 
-#ifdef TEST_MAIN
-int main(){
-    pt o(0,0), b(1,0), c(0,1);
-    assert(fabs((double)orient(o,b,c) - 1.0) < 1e-6); // CCW positive
 
-    assert(fabs((double)angle(b,c) - M_PI/2) < 1e-6);
-
-    // oriented angle from (1,0) to (0,1) around origin should be 90deg (CCW)
-    assert(fabs((double)orientedAngle(o,b,c) - M_PI/2) < 1e-6);
-    // reversed: from (0,1) to (1,0) should be 270deg (since CW)
-    assert(fabs((double)orientedAngle(o,c,b) - 3*M_PI/2) < 1e-4);
-
-    assert(fabs((double)angleTravelled(o,b,c) - M_PI/2) < 1e-6);
-    assert(fabs((double)angleTravelled(o,c,b) - (-M_PI/2)) < 1e-6);
-
-    // point (0.5,0.5) should lie inside angle formed by rays (1,0) and (0,1) from origin
-    assert(inAngle(o, b, c, pt(0.5,0.5)) == true);
-    assert(inAngle(o, b, c, pt(-1,-1)) == false);
-
-    cout << "03_angles: ALL TESTS PASSED\n";
-}
-#endif

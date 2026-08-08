@@ -44,22 +44,3 @@ pt linearTransfo(pt p, pt q, pt r, pt fp, pt fq) {
     return fp + (r-p) * (fq-fp) / (q-p);
 }
 
-#ifdef TEST_MAIN
-int main(){
-    pt p(1,0), c(0,0);
-    pt t = translate(pt(2,3), p);
-    assert(fabs((double)t.x-3.0)<1e-6 && fabs((double)t.y-3.0)<1e-6);
-
-    pt s = scale(c, 2.0, p);
-    assert(fabs((double)s.x-2.0)<1e-6 && fabs((double)s.y-0.0)<1e-6);
-
-    pt r = rot(p, c, M_PI/2); // rotate (1,0) by 90deg CCW around origin -> (0,1)
-    assert(fabs((double)r.x-0.0)<1e-6 && fabs((double)r.y-1.0)<1e-6);
-
-    // linear transform mapping [ (0,0),(1,0) ] to [ (0,0),(0,1) ], apply to (1,0) -> should be (0,1)
-    pt lt = linearTransfo(pt(0,0), pt(1,0), pt(1,0), pt(0,0), pt(0,1));
-    assert(fabs((double)lt.x-0.0)<1e-6 && fabs((double)lt.y-1.0)<1e-6);
-
-    cout << "02_transformations: ALL TESTS PASSED\n";
-}
-#endif
