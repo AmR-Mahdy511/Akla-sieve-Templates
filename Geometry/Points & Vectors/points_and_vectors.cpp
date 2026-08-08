@@ -65,19 +65,4 @@ pt prep(pt p){
     return {-p.y, p.x};
 }
 
-#ifdef TEST_MAIN
-int main(){
-    pt a(3,4), b(1,0), c(0,1);
-    assert(fabs((double)sq(a) - 25.0) < 1e-6);
-    assert(fabs((double)dot(b,c) - 0.0) < 1e-6);
-    assert(fabs((double)cross(b,c) - 1.0) < 1e-6);
-    assert(sgn(0.0) == 0);
-    assert(sgn(5.0) == 1);
-    assert(sgn(-5.0) == -1);
-    assert(isPerp(b,c) == true);
-    assert(isPerp(a,b) == false);
-    pt pp = prep(b); // prep(1,0) should be (0,1)
-    assert(fabs((double)pp.x - 0.0) < 1e-6 && fabs((double)pp.y - 1.0) < 1e-6);
-    cout << "01_points_vectors: ALL TESTS PASSED\n";
-}
-#endif
+

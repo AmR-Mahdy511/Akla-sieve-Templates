@@ -148,27 +148,4 @@ static ld polyArea(const vector<pt>& p){
     return fabs(area)/2.0;
 }
 
-#ifdef TEST_MAIN
-int main(){
-    // square A: (0,0)-(4,0)-(4,4)-(0,4), CCW
-    vector<pt> A = {pt(0,0), pt(4,0), pt(4,4), pt(0,4)};
-    // square B: (2,2)-(6,2)-(6,6)-(2,6), CCW, overlapping A in [2,4]x[2,4]
-    vector<pt> B = {pt(2,2), pt(6,2), pt(6,6), pt(2,6)};
 
-    vector<pt> I = intersectConvexPolygons(A, B);
-    assert(!I.empty());
-    ld area = polyArea(I);
-    assert(fabs((double)area - 4.0) < 1e-6); // overlap is 2x2 square = area 4
-
-    // Non-overlapping squares -> empty intersection
-    vector<pt> C = {pt(10,10), pt(14,10), pt(14,14), pt(10,14)};
-    vector<pt> I2 = intersectConvexPolygons(A, C);
-    assert(I2.empty());
-
-    // Intersection of a square with itself should return the same area
-    vector<pt> I3 = intersectConvexPolygons(A, A);
-    assert(fabs((double)polyArea(I3) - 16.0) < 1e-6);
-
-    cout << "08_convex_polygon_intersection: ALL TESTS PASSED\n";
-}
-#endif

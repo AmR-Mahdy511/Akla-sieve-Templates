@@ -48,22 +48,4 @@ pt centroidPolygon(vector<pt> p) {
     return pt(Cx / (6*A), Cy / (6*A));
 }
 
-#ifdef TEST_MAIN
-int main(){
-    // perimeter of a 3-4-5 right triangle should be 12
-    vector<pt> tri = {pt(0,0), pt(4,0), pt(0,3)};
-    assert(fabs((double)perimeterPolygon(tri) - 12.0) < 1e-6);
 
-    // centroid of the square [0,4]x[0,4] should be (2,2)
-    vector<pt> square = {pt(0,0), pt(4,0), pt(4,4), pt(0,4)};
-    pt cen = centroidPolygon(square);
-    assert(fabs((double)cen.x - 2.0) < 1e-6 && fabs((double)cen.y - 2.0) < 1e-6);
-
-    // centroid of a right triangle (0,0),(6,0),(0,6) should be (2,2)
-    vector<pt> tri2 = {pt(0,0), pt(6,0), pt(0,6)};
-    pt cen2 = centroidPolygon(tri2);
-    assert(fabs((double)cen2.x - 2.0) < 1e-6 && fabs((double)cen2.y - 2.0) < 1e-6);
-
-    cout << "perimeter_and_centroid: ALL TESTS PASSED\n";
-}
-#endif

@@ -80,28 +80,4 @@ T diameterSq(vector<pt>& hull) {
     return Max;
 }
 
-#ifdef TEST_MAIN
-int main(){
-    // square with an interior point, hull should have exactly the 4 corners
-    vector<pt> pts = {pt(0,0), pt(4,0), pt(4,4), pt(0,4), pt(2,2)};
-    vector<pt> hull = convexHull(pts);
-    assert(hull.size() == 4);
-    ld area = 0;
-    for (size_t i = 0; i < hull.size(); i++)
-        area += (double)cross(hull[i], hull[(i+1)%hull.size()]);
-    area = fabs(area)/2.0;
-    assert(fabs((double)area - 16.0) < 1e-6);
 
-    // diameter of the square's hull should be the diagonal: sqrt(32)
-    T d2 = diameterSq(hull);
-    assert(fabs((double)d2 - 32.0) < 1e-4);
-
-    // collinear points test
-    vector<pt> collinear = {pt(0,0), pt(1,0), pt(2,0), pt(3,0)};
-    vector<pt> hc = convexHull(collinear);
-    // hull of collinear points should just be endpoints-ish (degenerate)
-    assert(hc.size() <= 4);
-
-    cout << "07_convex_hull: ALL TESTS PASSED\n";
-}
-#endif

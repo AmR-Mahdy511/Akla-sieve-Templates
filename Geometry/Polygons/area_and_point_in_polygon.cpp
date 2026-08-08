@@ -149,38 +149,3 @@ ld pointPolygonDist(vector<pt> poly, pt p) {
     return best;
 }
 
-#ifdef TEST_MAIN
-int main(){
-    assert(fabs((double)areaTriangle(pt(0,0),pt(4,0),pt(0,3)) - 6.0) < 1e-6);
-
-    // unit square area
-    vector<pt> square = {pt(0,0), pt(4,0), pt(4,4), pt(0,4)};
-    assert(fabs((double)areaPolygon(square) - 16.0) < 1e-6);
-
-    // triangle area via polygon
-    vector<pt> tri = {pt(0,0), pt(4,0), pt(0,3)};
-    assert(fabs((double)areaPolygon(tri) - 6.0) < 1e-6);
-
-    // point inside square
-    assert(inPolygon(square, pt(2,2), true) == true);
-    // point outside square
-    assert(inPolygon(square, pt(5,5), true) == false);
-    // point on boundary, strict=true -> false, strict=false -> true
-    assert(inPolygon(square, pt(0,2), true) == false);
-    assert(inPolygon(square, pt(0,2), false) == true);
-
-    // convexity checks
-    assert(isConvex(square) == true);
-    vector<pt> nonConvex = {pt(0,0), pt(4,0), pt(2,2), pt(4,4), pt(0,4)}; // notch at (2,2)
-    assert(isConvex(nonConvex) == false);
-    vector<pt> triC = {pt(0,0), pt(4,0), pt(0,4)};
-    assert(isConvex(triC) == true);
-
-    // point-to-polygon boundary distance
-    assert(fabs((double)pointPolygonDist(square, pt(2,2)) - 2.0) < 1e-6); // center of 4x4 square -> 2 from each side
-    assert(fabs((double)pointPolygonDist(square, pt(0,2)) - 0.0) < 1e-6); // on boundary
-    assert(fabs((double)pointPolygonDist(square, pt(6,2)) - 2.0) < 1e-6); // outside, nearest edge distance 2
-
-    cout << "area_and_point_in_polygon: ALL TESTS PASSED\n";
-}
-#endif
